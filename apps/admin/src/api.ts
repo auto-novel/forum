@@ -94,6 +94,42 @@ export interface CommentListParams {
   status?: CommentStatusFilter;
 }
 
+export type ReportStatus = 0 | 1 | 2;
+export type ReportStatusFilter = 'all' | '0' | '1' | '2';
+export type ReportTargetType = 0 | 1;
+export type ReportTargetTypeFilter = '' | '0' | '1';
+
+export interface Report {
+  id: number;
+  targetType: ReportTargetType;
+  targetId: number;
+  commentSubjectType: number | null;
+  commentSubjectKey: string | null;
+  commentPostId: number | null;
+  reason: string;
+  detail: string;
+  reporterId: number;
+  reporterUsername: string;
+  status: ReportStatus;
+  snapshotTitle: string | null;
+  snapshotContent: string;
+  snapshotAuthorId: number;
+  snapshotAuthorUsername: string;
+  resolverId: number | null;
+  resolverUsername: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReportListParams {
+  page: number;
+  pageSize: number;
+  status?: ReportStatusFilter;
+  targetType?: ReportTargetTypeFilter;
+  targetId?: number;
+}
+
 interface TagRequest {
   name: string;
   color: number;
@@ -282,6 +318,24 @@ export function createForumApi(client: ApiClient) {
     },
     async deleteCommentsByAuthor(authorId: number) {
       await client.delete(endpoint(`admin/comment/author/${authorId}`));
+    },
+    getReports(params: ReportListParams) {
+      return client
+        .get(endpoint('admin/report/'), {
+          searchParams: {
+            page: params.page,
+            page_size: params.pageSize,
+            status: params.status || undefined,
+            target_type: params.targetType || undefined,
+            target_id: params.targetId ?? undefined,
+          },
+        })
+        .json<Page<Report>>();
+    },
+    async setReportStatus(id: number, status: ReportStatus) {
+      await client.put(endpoint(`admin/report/${id}/status`), {
+        json: { status },
+      });
     },
   };
 }

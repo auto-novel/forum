@@ -122,3 +122,40 @@ create table if not exists user_blacklist
 
 create index if not exists idx_user_blacklist_user_created
     on user_blacklist (user_id, created_at desc, blocked_user_id desc);
+
+create table if not exists report
+(
+    id                       bigint generated always as identity primary key,
+    target_type              smallint     not null,
+    target_id                bigint       not null,
+    reason                   varchar(64)  not null,
+    detail                   varchar(500) not null default '',
+    reporter_id              bigint       not null,
+    reporter_username        varchar(128) not null,
+    status                   smallint     not null default 0,
+    snapshot_title           varchar(500),
+    snapshot_content         text         not null,
+    snapshot_author_id       bigint       not null,
+    snapshot_author_username varchar(128) not null,
+    resolver_id              bigint,
+    resolver_username        varchar(128),
+    resolved_at              timestamptz,
+    created_at               timestamptz  not null default current_timestamp,
+    updated_at               timestamptz  not null default current_timestamp,
+    attr                     jsonb        not null default '{}'::jsonb
+);
+
+comment on column report.target_type is '举报对象类型: 0=post, 1=comment（含小说评论）';
+comment on column report.reason is '举报理由，自由文本（前端提供预设建议）';
+comment on column report.status is '举报状态: 0=pending, 1=resolved, 2=dismissed';
+comment on column report.snapshot_title is '对象是帖子时的标题快照；对象为评论时为 NULL';
+
+create unique index if not exists idx_report_pending_unique
+    on report (reporter_id, target_type, target_id)
+    where status = 0;
+
+create index if not exists idx_report_status_created
+    on report (status, created_at desc, id desc);
+
+create index if not exists idx_report_target_created
+    on report (target_type, target_id, created_at desc, id desc);

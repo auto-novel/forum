@@ -6,6 +6,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import type { PostComment } from '@/api';
 import { useForumApi } from '@/api';
 import {
+  ReportDialog,
   Toast,
   UserBlacklistDialog,
   UserModerationDialog,
@@ -34,6 +35,7 @@ const emit = defineEmits<{
 const { whoami } = useWebKit();
 const forumApi = useForumApi();
 const blacklistOpen = ref(false);
+const reportOpen = ref(false);
 const menuTrigger = ref<{ $el: HTMLElement }>();
 const canBlockAuthor = computed(
   () => whoami.value.isSignedIn && !isOwner.value,
@@ -190,6 +192,7 @@ function handleMenuCloseAutoFocus(event: Event) {
   if (
     confirmationAction.value ||
     blacklistOpen.value ||
+    reportOpen.value ||
     userModerationAction.value
   )
     event.preventDefault();
@@ -198,6 +201,20 @@ function handleMenuCloseAutoFocus(event: Event) {
 function closeBlacklist() {
   blacklistOpen.value = false;
   void nextTick(() => restoreMenuFocus());
+}
+
+function closeReport() {
+  reportOpen.value = false;
+  void nextTick(() => restoreMenuFocus());
+}
+
+/** 由共享举报弹窗调用，绑定评论目标后发起举报请求。 */
+function createReport(input: { reason: string; detail?: string }) {
+  return forumApi.createReport({
+    targetType: 1,
+    targetId: props.comment.id,
+    ...input,
+  });
 }
 
 const menuItems = computed<DropdownMenuItem[][]>(() => {
@@ -228,14 +245,23 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     });
   const author: DropdownMenuItem[] = [];
   if (canBlockAuthor.value)
-    author.push({
-      label: props.comment.authorBlocked ? '取消屏蔽' : '屏蔽用户',
-      color: props.comment.authorBlocked ? undefined : 'error',
-      disabled: submitting.value,
-      onSelect: () => {
-        blacklistOpen.value = true;
+    author.push(
+      {
+        label: '举报评论',
+        disabled: submitting.value,
+        onSelect: () => {
+          reportOpen.value = true;
+        },
       },
-    });
+      {
+        label: props.comment.authorBlocked ? '取消屏蔽' : '屏蔽用户',
+        color: props.comment.authorBlocked ? undefined : 'error',
+        disabled: submitting.value,
+        onSelect: () => {
+          blacklistOpen.value = true;
+        },
+      },
+    );
   if (canModerateAuthor.value)
     author.push(
       {
@@ -320,6 +346,13 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       :author-blocked="comment.authorBlocked"
       :set-user-blocked="setUserBlocked"
       @close="closeBlacklist"
+    />
+    <ReportDialog
+      v-if="reportOpen && canBlockAuthor"
+      :target-label="`评论 #${comment.id}`"
+      :author-id="comment.authorId"
+      :create-report="createReport"
+      @close="closeReport"
     />
     <UserModerationDialog
       v-if="userModerationAction"

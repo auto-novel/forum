@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ArticleOutlined,
+  FlagOutlined,
   LocalOfferOutlined,
   CommentOutlined,
   DashboardOutlined,
@@ -43,6 +44,12 @@ const menuOptions: WebKitMenuOption[] = [
     key: 'comments',
     to: { name: 'comments' },
     icon: CommentOutlined,
+  },
+  {
+    label: '举报处理',
+    key: 'reports',
+    to: { name: 'reports' },
+    icon: FlagOutlined,
   },
   {
     type: 'divider',

@@ -71,6 +71,20 @@ export interface BlacklistEntry {
   createdAt: string;
 }
 
+export type ReportTargetType = 0 | 1;
+
+export interface Report {
+  id: number;
+  targetType: ReportTargetType;
+  targetId: number;
+  reason: string;
+  detail: string;
+  reporterId: number;
+  reporterUsername: string;
+  status: number;
+  createdAt: string;
+}
+
 export function createForumApi(
   client: ReturnType<WebKitContext['createClient']>,
 ) {
@@ -255,6 +269,15 @@ export function createForumApi(
     async setUserBlocked(userId: number, blocked: boolean) {
       const path = `me/blacklist/${userId}`;
       await (blocked ? client.put(path) : client.delete(path));
+    },
+
+    createReport(input: {
+      targetType: ReportTargetType;
+      targetId: number;
+      reason: string;
+      detail?: string;
+    }) {
+      return client.post('report/', { json: input }).json<Report>();
     },
   };
 }

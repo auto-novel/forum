@@ -8,6 +8,7 @@ import {
 } from '@vicons/material';
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
 import {
+  ReportDialog,
   Toast,
   UserBlacklistDialog,
   UserModerationDialog,
@@ -43,6 +44,7 @@ const { whoami } = useWebKit();
 const postStore = usePostStore();
 const commentStore = useCommentStore();
 const blacklistOpen = ref(false);
+const reportOpen = ref(false);
 const menuTrigger = ref<{ $el: HTMLElement }>();
 const canBlockAuthor = computed(
   () => whoami.value.isSignedIn && !isOwner.value,
@@ -62,6 +64,7 @@ watch(
       actionLoading.value = false;
       shareOpen.value = false;
       blacklistOpen.value = false;
+      reportOpen.value = false;
       confirmationAction.value = undefined;
       userModerationAction.value = undefined;
     }
@@ -226,6 +229,7 @@ function handleMenuCloseAutoFocus(event: Event) {
   if (
     confirmationAction.value ||
     blacklistOpen.value ||
+    reportOpen.value ||
     userModerationAction.value
   )
     event.preventDefault();
@@ -234,6 +238,20 @@ function handleMenuCloseAutoFocus(event: Event) {
 function closeBlacklist() {
   blacklistOpen.value = false;
   void nextTick(() => restoreMenuFocus());
+}
+
+function closeReport() {
+  reportOpen.value = false;
+  void nextTick(() => restoreMenuFocus());
+}
+
+/** 由共享举报弹窗调用，绑定帖子目标后发起举报请求。 */
+function createReport(input: { reason: string; detail?: string }) {
+  return forumApi.createReport({
+    targetType: 0,
+    targetId: props.post.id,
+    ...input,
+  });
 }
 
 const menuItems = computed<DropdownMenuItem[][]>(() => {
@@ -271,14 +289,23 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     });
   const author: DropdownMenuItem[] = [];
   if (canBlockAuthor.value)
-    author.push({
-      label: props.post.authorBlocked ? '取消屏蔽' : '屏蔽用户',
-      color: props.post.authorBlocked ? undefined : 'error',
-      disabled: actionLoading.value,
-      onSelect: () => {
-        blacklistOpen.value = true;
+    author.push(
+      {
+        label: '举报帖子',
+        disabled: actionLoading.value,
+        onSelect: () => {
+          reportOpen.value = true;
+        },
       },
-    });
+      {
+        label: props.post.authorBlocked ? '取消屏蔽' : '屏蔽用户',
+        color: props.post.authorBlocked ? undefined : 'error',
+        disabled: actionLoading.value,
+        onSelect: () => {
+          blacklistOpen.value = true;
+        },
+      },
+    );
   if (canModerateAuthor.value)
     author.push(
       {
@@ -399,6 +426,13 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       :author-blocked="post.authorBlocked"
       :set-user-blocked="setUserBlocked"
       @close="closeBlacklist"
+    />
+    <ReportDialog
+      v-if="reportOpen && canBlockAuthor"
+      :target-label="`帖子 #${post.id}`"
+      :author-id="post.authorId"
+      :create-report="createReport"
+      @close="closeReport"
     />
     <UserModerationDialog
       v-if="userModerationAction"

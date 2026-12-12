@@ -4,6 +4,7 @@ import CategoriesView from '@/views/categories/CategoriesView.vue';
 import CommentsView from '@/views/comments/CommentsView.vue';
 import OverviewView from '@/views/overview/OverviewView.vue';
 import PostsView from '@/views/posts/PostsView.vue';
+import ReportsView from '@/views/reports/ReportsView.vue';
 
 const APP_TITLE = '论坛服务管理后台';
 
@@ -42,6 +43,12 @@ const router = createRouter({
           name: 'comments',
           component: CommentsView,
           meta: { title: '评论管理' },
+        },
+        {
+          path: 'reports',
+          name: 'reports',
+          component: ReportsView,
+          meta: { title: '举报处理' },
         },
       ],
     },

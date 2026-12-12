@@ -74,11 +74,13 @@ func main() {
 	commentRepo := repository.NewCommentRepository(db)
 	favoriteRepo := repository.NewFavoriteRepository(db)
 	blacklistRepo := repository.NewBlacklistRepository(db)
+	reportRepo := repository.NewReportRepository(db)
 
 	postUsecase := usecase.NewPostUsecase(transactions, postRepo, tagRepo, favoriteRepo, domains)
 	commentUsecase := usecase.NewCommentUsecase(transactions, commentRepo, postRepo, domains, subjects)
 	tagUsecase := usecase.NewTagUsecase(tagRepo)
 	blacklistUsecase := usecase.NewBlacklistUsecase(transactions, blacklistRepo)
+	reportUsecase := usecase.NewReportUsecase(transactions, reportRepo, postRepo, commentRepo)
 
 	// handler
 	categoryHandler := handler.NewCategoryHandler(tagUsecase)
@@ -86,6 +88,7 @@ func main() {
 	commentHandler := handler.NewCommentHandler(commentUsecase)
 	externalCommentHandler := handler.NewExternalCommentHandler(commentUsecase)
 	meHandler := handler.NewMeHandler(postUsecase, blacklistUsecase)
+	reportHandler := handler.NewReportHandler(reportUsecase)
 
 	// router
 	router := chi.NewRouter()
@@ -108,11 +111,13 @@ func main() {
 		router.Route("/comment", commentHandler.RegisterRoutes)
 		router.Route("/external/comment", externalCommentHandler.RegisterRoutes)
 		router.Route("/me", meHandler.RegisterRoutes)
+		router.Route("/report", reportHandler.RegisterRoutes)
 		router.Route("/admin", func(router chi.Router) {
 			router.Use(httpx.RequireAdmin)
 			router.Route("/category", categoryHandler.RegisterAdminRoutes)
 			router.Route("/post", postHandler.RegisterAdminRoutes)
 			router.Route("/comment", commentHandler.RegisterAdminRoutes)
+			router.Route("/report", reportHandler.RegisterAdminRoutes)
 		})
 	})
 

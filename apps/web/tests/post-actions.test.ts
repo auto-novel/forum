@@ -431,6 +431,7 @@ test('permissions distinguish recent owner, expired owner and admin-mode enabled
   expect(f.wrapper.text()).not.toContain('编辑');
   expect(f.items().map((entry) => entry.label)).toEqual([
     '复制原文',
+    '举报帖子',
     '屏蔽用户',
   ]);
   viewer({ id: 8, role: 'admin', adminMode: true });

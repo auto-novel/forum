@@ -41,6 +41,7 @@ type CommentRepository interface {
 		viewerID int64,
 	) (int64, []domain.CommentReadModel, error)
 	Find(ctx context.Context, subjectType domain.CommentSubjectType, id int64) (*domain.Comment, error)
+	FindByID(ctx context.Context, id int64) (*domain.Comment, error)
 	Lock(ctx context.Context, subjectType domain.CommentSubjectType, id int64) (*domain.Comment, error)
 	Create(ctx context.Context, comment domain.Comment) (*domain.Comment, error)
 	Update(
@@ -239,6 +240,24 @@ func (r *commentRepository) Find(
 		FROM(table.Comment).
 		WHERE(table.Comment.ID.EQ(Int64(id)).
 			AND(table.Comment.SubjectType.EQ(Int16(int16(subjectType)))))
+	var dest model.Comment
+	if err := stmt.QueryContext(ctx, executor(ctx, r.db), &dest); err != nil {
+		return nil, err
+	}
+	converted := commentFromModel(dest)
+	return &converted, nil
+}
+
+// FindByID locates a comment without a subject filter; comment IDs are
+// globally unique regardless of subject type.
+func (r *commentRepository) FindByID(
+	ctx context.Context,
+	id int64,
+) (result *domain.Comment, err error) {
+	defer func() { err = storageError(err, "comment.FindByID") }()
+	stmt := SELECT(table.Comment.AllColumns).
+		FROM(table.Comment).
+		WHERE(table.Comment.ID.EQ(Int64(id)))
 	var dest model.Comment
 	if err := stmt.QueryContext(ctx, executor(ctx, r.db), &dest); err != nil {
 		return nil, err

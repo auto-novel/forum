@@ -14,6 +14,7 @@ func UseSchema(schema string) {
 	Post = Post.FromSchema(schema)
 	PostFavorite = PostFavorite.FromSchema(schema)
 	PostTag = PostTag.FromSchema(schema)
+	Report = Report.FromSchema(schema)
 	Tag = Tag.FromSchema(schema)
 	UserBlacklist = UserBlacklist.FromSchema(schema)
 }
